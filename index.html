@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LiftMotion — Find Your Split</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -15,681 +16,164 @@
     --light-grey: #888;
     --white: #F5F5F5;
   }
-
   * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  body {
-    background: var(--black);
-    color: var(--white);
-    font-family: 'Barlow', sans-serif;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-
-  /* --- NOISE OVERLAY --- */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0.4;
-  }
-
-  /* --- NAVBAR --- */
-  nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px 40px;
-    border-bottom: 1px solid var(--grey);
-    position: relative;
-    z-index: 10;
-  }
-
-  .nav-logo {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .nav-logo img {
-    height: 38px;
-    width: 38px;
-    object-fit: contain;
-  }
-
-  .nav-logo-text {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 900;
-    font-size: 1.4rem;
-    letter-spacing: 0.08em;
-    color: var(--white);
-  }
-
-  .nav-badge {
-    background: var(--lime);
-    color: var(--black);
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 700;
-    font-size: 0.7rem;
-    letter-spacing: 0.12em;
-    padding: 5px 12px;
-    text-transform: uppercase;
-  }
-
-  /* --- HERO --- */
-  .hero {
-    text-align: center;
-    padding: 70px 40px 50px;
-    position: relative;
-    z-index: 1;
-  }
-
-  .hero-eyebrow {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 700;
-    font-size: 0.8rem;
-    letter-spacing: 0.25em;
-    color: var(--lime);
-    text-transform: uppercase;
-    margin-bottom: 16px;
-    opacity: 0;
-    animation: fadeUp 0.6s 0.1s forwards;
-  }
-
-  .hero h1 {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 900;
-    font-size: clamp(3rem, 8vw, 6rem);
-    line-height: 0.95;
-    text-transform: uppercase;
-    letter-spacing: -0.01em;
-    margin-bottom: 20px;
-    opacity: 0;
-    animation: fadeUp 0.6s 0.2s forwards;
-  }
-
+  body { background: var(--black); color: var(--white); font-family: 'Barlow', sans-serif; min-height: 100vh; overflow-x: hidden; }
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 40px; border-bottom: 1px solid var(--grey); position: relative; z-index: 10; }
+  .nav-logo { display: flex; align-items: center; gap: 12px; }
+  .nav-logo img { height: 38px; width: 38px; object-fit: contain; }
+  .nav-logo-text { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 1.4rem; letter-spacing: 0.08em; color: var(--white); }
+  .nav-badge { background: var(--lime); color: var(--black); font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.7rem; letter-spacing: 0.12em; padding: 5px 12px; text-transform: uppercase; }
+  .hero { text-align: center; padding: 70px 40px 50px; }
+  .hero-eyebrow { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.25em; color: var(--lime); text-transform: uppercase; margin-bottom: 16px; opacity: 0; animation: fadeUp 0.6s 0.1s forwards; }
+  .hero h1 { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: clamp(3rem, 8vw, 6rem); line-height: 0.95; text-transform: uppercase; letter-spacing: -0.01em; margin-bottom: 20px; opacity: 0; animation: fadeUp 0.6s 0.2s forwards; }
   .hero h1 span { color: var(--lime); }
-
-  .hero p {
-    font-size: 1.05rem;
-    color: var(--light-grey);
-    max-width: 480px;
-    margin: 0 auto 36px;
-    line-height: 1.6;
-    opacity: 0;
-    animation: fadeUp 0.6s 0.3s forwards;
-  }
-
-  /* --- PROGRESS BAR --- */
-  .progress-wrap {
-    max-width: 600px;
-    margin: 0 auto 50px;
-    opacity: 0;
-    animation: fadeUp 0.6s 0.4s forwards;
-  }
-
-  .progress-label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.75rem;
-    color: var(--light-grey);
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    margin-bottom: 8px;
-  }
-
-  .progress-track {
-    height: 3px;
-    background: var(--grey);
-    position: relative;
-    overflow: hidden;
-  }
-
-  .progress-fill {
-    height: 100%;
-    background: var(--lime);
-    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-    width: 0%;
-  }
-
-  /* --- QUIZ CONTAINER --- */
-  .quiz-container {
-    max-width: 680px;
-    margin: 0 auto;
-    padding: 0 24px 80px;
-    position: relative;
-    z-index: 1;
-  }
-
-  /* --- QUESTION CARD --- */
-  .question-card {
-    background: var(--dark);
-    border: 1px solid var(--grey);
-    padding: 40px;
-    position: relative;
-    display: none;
-    animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
+  .hero p { font-size: 1.05rem; color: var(--light-grey); max-width: 480px; margin: 0 auto 36px; line-height: 1.6; opacity: 0; animation: fadeUp 0.6s 0.3s forwards; }
+  .progress-wrap { max-width: 600px; margin: 0 auto 50px; opacity: 0; animation: fadeUp 0.6s 0.4s forwards; padding: 0 24px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--light-grey); font-family: 'Barlow Condensed', sans-serif; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+  .progress-track { height: 3px; background: var(--grey); position: relative; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--lime); transition: width 0.5s cubic-bezier(0.4,0,0.2,1); width: 0%; }
+  .quiz-container { max-width: 680px; margin: 0 auto; padding: 0 24px 80px; }
+  .question-card { background: var(--dark); border: 1px solid var(--grey); padding: 40px; position: relative; display: none; animation: slideIn 0.4s cubic-bezier(0.4,0,0.2,1); }
   .question-card.active { display: block; }
-
-  .question-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0;
-    width: 4px;
-    height: 100%;
-    background: var(--lime);
-  }
-
-  .q-number {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 700;
-    font-size: 0.75rem;
-    letter-spacing: 0.2em;
-    color: var(--lime);
-    text-transform: uppercase;
-    margin-bottom: 12px;
-  }
-
-  .q-text {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 700;
-    font-size: clamp(1.5rem, 3.5vw, 2rem);
-    text-transform: uppercase;
-    line-height: 1.1;
-    margin-bottom: 32px;
-    letter-spacing: 0.01em;
-  }
-
-  /* --- OPTIONS GRID --- */
-  .options-grid {
-    display: grid;
-    gap: 10px;
-  }
-
-  .option-btn {
-    background: transparent;
-    border: 1px solid var(--grey);
-    color: var(--white);
-    padding: 16px 20px;
-    cursor: pointer;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    font-family: 'Barlow', sans-serif;
-    font-size: 0.95rem;
-    transition: all 0.2s ease;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .option-btn::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--lime);
-    transform: translateX(-100%);
-    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 0;
-  }
-
+  .question-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--lime); }
+  .q-number { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.75rem; letter-spacing: 0.2em; color: var(--lime); text-transform: uppercase; margin-bottom: 12px; }
+  .q-text { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: clamp(1.5rem, 3.5vw, 2rem); text-transform: uppercase; line-height: 1.1; margin-bottom: 32px; letter-spacing: 0.01em; }
+  .options-grid { display: grid; gap: 10px; }
+  .option-btn { background: transparent; border: 1px solid var(--grey); color: var(--white); padding: 16px 20px; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 14px; font-family: 'Barlow', sans-serif; font-size: 0.95rem; transition: all 0.2s ease; position: relative; overflow: hidden; width: 100%; }
+  .option-btn::before { content: ''; position: absolute; inset: 0; background: var(--lime); transform: translateX(-100%); transition: transform 0.25s cubic-bezier(0.4,0,0.2,1); z-index: 0; }
   .option-btn:hover::before { transform: translateX(0); }
-
-  .option-btn:hover {
-    color: var(--black);
-    border-color: var(--lime);
-  }
-
+  .option-btn:hover { color: var(--black); border-color: var(--lime); }
   .option-btn:hover .opt-letter { color: var(--black); }
-
-  .opt-letter {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 900;
-    font-size: 1rem;
-    color: var(--lime);
-    min-width: 22px;
-    position: relative;
-    z-index: 1;
-    transition: color 0.2s;
-  }
-
-  .opt-text {
-    position: relative;
-    z-index: 1;
-    line-height: 1.4;
-  }
-
-  .opt-sub {
-    display: block;
-    font-size: 0.78rem;
-    color: var(--light-grey);
-    margin-top: 2px;
-    transition: color 0.2s;
-  }
-
-  .option-btn:hover .opt-sub { color: var(--black); opacity: 0.7; }
-
-  .option-btn.selected {
-    background: var(--lime);
-    border-color: var(--lime);
-    color: var(--black);
-  }
-
-  .option-btn.selected .opt-letter,
-  .option-btn.selected .opt-sub { color: var(--black); opacity: 0.7; }
+  .opt-letter { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 1rem; color: var(--lime); min-width: 22px; position: relative; z-index: 1; transition: color 0.2s; }
+  .opt-text { position: relative; z-index: 1; line-height: 1.4; }
+  .opt-sub { display: block; font-size: 0.78rem; color: var(--light-grey); margin-top: 2px; transition: color 0.2s; }
+  .option-btn:hover .opt-sub { color: rgba(0,0,0,0.6); }
+  .option-btn.selected { background: var(--lime); border-color: var(--lime); color: var(--black); }
+  .option-btn.selected .opt-letter, .option-btn.selected .opt-sub { color: rgba(0,0,0,0.6); }
   .option-btn.selected::before { transform: translateX(0); }
-
-  /* --- RESULT CARD --- */
-  #result-screen {
-    display: none;
-    animation: slideIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
+  #result-screen { display: none; animation: slideIn 0.5s cubic-bezier(0.4,0,0.2,1); }
   #result-screen.active { display: block; }
-
-  .result-header {
-    background: var(--lime);
-    padding: 36px 40px;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .result-header::after {
-    content: '';
-    position: absolute;
-    right: -30px;
-    top: -30px;
-    width: 180px;
-    height: 180px;
-    border: 30px solid rgba(0,0,0,0.08);
-    border-radius: 50%;
-  }
-
-  .result-header::before {
-    content: '';
-    position: absolute;
-    right: 60px;
-    bottom: -50px;
-    width: 120px;
-    height: 120px;
-    border: 20px solid rgba(0,0,0,0.06);
-    border-radius: 50%;
-  }
-
-  .result-eyebrow {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 700;
-    font-size: 0.75rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: rgba(0,0,0,0.6);
-    margin-bottom: 10px;
-    position: relative;
-    z-index: 1;
-  }
-
-  .result-name {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 900;
-    font-size: clamp(2.5rem, 7vw, 4.5rem);
-    text-transform: uppercase;
-    color: var(--black);
-    line-height: 0.95;
-    letter-spacing: -0.01em;
-    position: relative;
-    z-index: 1;
-  }
-
-  .result-body {
-    background: var(--dark);
-    border: 1px solid var(--grey);
-    border-top: none;
-    padding: 36px 40px;
-  }
-
-  .result-description {
-    font-size: 1rem;
-    line-height: 1.7;
-    color: #ccc;
-    margin-bottom: 28px;
-  }
-
-  .result-stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--grey);
-    margin-bottom: 28px;
-  }
-
-  .stat-box {
-    background: var(--mid);
-    padding: 18px;
-    text-align: center;
-  }
-
-  .stat-value {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 900;
-    font-size: 1.8rem;
-    color: var(--lime);
-    line-height: 1;
-    margin-bottom: 4px;
-  }
-
-  .stat-label {
-    font-size: 0.72rem;
-    color: var(--light-grey);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 600;
-  }
-
-  .schedule-title {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 700;
-    font-size: 0.8rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--lime);
-    margin-bottom: 14px;
-  }
-
-  .schedule-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 6px;
-    margin-bottom: 32px;
-  }
-
-  .day-box {
-    aspect-ratio: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 700;
-    font-size: 0.65rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    text-align: center;
-    padding: 6px 2px;
-  }
-
-  .day-box.train {
-    background: var(--lime);
-    color: var(--black);
-  }
-
-  .day-box.rest {
-    background: var(--grey);
-    color: var(--light-grey);
-  }
-
-  .day-name {
-    font-size: 0.55rem;
-    opacity: 0.7;
-    margin-bottom: 2px;
-  }
-
+  .result-header { background: var(--lime); padding: 36px 40px; position: relative; overflow: hidden; }
+  .result-header::after { content: ''; position: absolute; right: -30px; top: -30px; width: 180px; height: 180px; border: 30px solid rgba(0,0,0,0.08); border-radius: 50%; }
+  .result-eyebrow { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(0,0,0,0.6); margin-bottom: 10px; position: relative; z-index: 1; }
+  .result-name { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: clamp(2.5rem, 7vw, 4.5rem); text-transform: uppercase; color: var(--black); line-height: 0.95; letter-spacing: -0.01em; position: relative; z-index: 1; }
+  .result-body { background: var(--dark); border: 1px solid var(--grey); border-top: none; padding: 36px 40px; }
+  .result-description { font-size: 1rem; line-height: 1.7; color: #ccc; margin-bottom: 28px; }
+  .result-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 1px; background: var(--grey); margin-bottom: 28px; }
+  .stat-box { background: var(--mid); padding: 18px; text-align: center; }
+  .stat-value { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 1.8rem; color: var(--lime); line-height: 1; margin-bottom: 4px; }
+  .stat-label { font-size: 0.72rem; color: var(--light-grey); text-transform: uppercase; letter-spacing: 0.12em; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; }
+  .schedule-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--lime); margin-bottom: 14px; }
+  .schedule-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; margin-bottom: 32px; }
+  .day-box { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.65rem; letter-spacing: 0.05em; text-transform: uppercase; text-align: center; padding: 6px 2px; }
+  .day-box.train { background: var(--lime); color: var(--black); }
+  .day-box.rest { background: var(--grey); color: var(--light-grey); }
+  .day-name { font-size: 0.55rem; opacity: 0.7; margin-bottom: 2px; }
   .day-focus { font-size: 0.6rem; line-height: 1.2; }
-
-  /* --- CTA BUTTONS --- */
-  .cta-row {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .btn-primary {
-    background: var(--lime);
-    color: var(--black);
-    border: none;
-    padding: 14px 28px;
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 700;
-    font-size: 0.9rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: all 0.2s;
-    text-decoration: none;
-    display: inline-block;
-  }
-
-  .btn-primary:hover {
-    background: #d8ff00;
-    transform: translateY(-1px);
-  }
-
-  .btn-ghost {
-    background: transparent;
-    color: var(--light-grey);
-    border: 1px solid var(--grey);
-    padding: 14px 28px;
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 700;
-    font-size: 0.9rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-
-  .btn-ghost:hover {
-    border-color: var(--white);
-    color: var(--white);
-  }
-
-  /* --- FOOTER LINE --- */
-  .footer-line {
-    text-align: center;
-    padding: 24px;
-    font-size: 0.75rem;
-    color: var(--grey);
-    letter-spacing: 0.1em;
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 600;
-    text-transform: uppercase;
-    border-top: 1px solid var(--grey);
-    position: relative;
-    z-index: 1;
-  }
-
-  /* --- ANIMATIONS --- */
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(18px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  @keyframes slideIn {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  /* --- RESPONSIVE --- */
-  @media (max-width: 600px) {
+  .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-primary { background: var(--lime); color: var(--black); border: none; padding: 14px 28px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.9rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary:hover { background: #d8ff00; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--light-grey); border: 1px solid var(--grey); padding: 14px 28px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.9rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+  .btn-ghost:hover { border-color: var(--white); color: var(--white); }
+  .footer-line { text-align: center; padding: 24px; font-size: 0.75rem; color: var(--grey); letter-spacing: 0.1em; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; text-transform: uppercase; border-top: 1px solid var(--grey); }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes slideIn { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
+  @media (max-width:600px) {
     nav { padding: 16px 20px; }
     .hero { padding: 50px 20px 36px; }
-    .question-card, .result-header, .result-body { padding: 28px 24px; }
-    .result-stats { grid-template-columns: repeat(3, 1fr); }
-    .schedule-grid { grid-template-columns: repeat(7, 1fr); gap: 3px; }
-    .day-box { font-size: 0.55rem; }
+    .question-card, .result-header, .result-body { padding: 28px 20px; }
     .cta-row { flex-direction: column; }
-    .btn-primary, .btn-ghost { text-align: center; }
   }
 </style>
 </head>
 <body>
 
-<!-- NAV -->
 <nav>
   <div class="nav-logo">
-    <img src="/mnt/user-data/uploads/LiftMotion.png" alt="LiftMotion Logo" onerror="this.style.display='none'">
+    <img src="data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAMgAyADASIAAhEBAxEB/8QAHQABAQACAwEBAQAAAAAAAAAAAAgHCQQFBgMCAf/EAFsQAQABAwICBAYJDgsHAwMFAQABAgMEBQYHEQgSIUETMTdRYXEVGCJWdHWys9IUFhcjMjZUc5OUlaW00Qk4UmJmcoGCkbHjJDM0Q2d25EKh01OSwiVERmODwf/EABwBAQACAwEBAQAAAAAAAAAAAAABAgUGBwMECP/EAEYRAQABAgMEBAgKCQQCAwAAAAABAhEDBAUGEiExQVFhcQcTFjVygbHBFBUyNFORoaKy0hciIzZU0eHi8DNCZMJSc2KCkv/aAAwDAQACEQMRAD8AzsA/Kj1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/Z" alt="LiftMotion">
     <span class="nav-logo-text">LIFTMOTION</span>
   </div>
   <div class="nav-badge">Split Finder</div>
 </nav>
 
-<!-- HERO -->
 <div class="hero">
   <div class="hero-eyebrow">Free Tool</div>
   <h1>Find Your<br><span>Perfect Split</span></h1>
-  <p>Answer 6 quick questions. We'll match you to the exact workout split that fits your life, your goals, and your schedule.</p>
+  <p>Answer 6 quick questions. We'll match you to the exact workout split that fits your life, your goals, and your schedule — and download your full training plan instantly.</p>
 </div>
 
-<!-- PROGRESS -->
 <div class="progress-wrap" id="progress-wrap">
   <div class="progress-label">
     <span id="progress-text">Question 1 of 6</span>
     <span id="progress-pct">0%</span>
   </div>
-  <div class="progress-track">
-    <div class="progress-fill" id="progress-fill"></div>
-  </div>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
 </div>
 
-<!-- QUIZ -->
 <div class="quiz-container">
 
-  <!-- Q1 -->
   <div class="question-card active" data-q="1">
     <div class="q-number">Question 01 / 06</div>
     <div class="q-text">How long have you been training consistently?</div>
     <div class="options-grid">
-      <button class="option-btn" data-value="beginner" onclick="selectOption(this, 1)">
-        <span class="opt-letter">A</span>
-        <span class="opt-text">Less than 6 months<span class="opt-sub">Still learning the basics</span></span>
-      </button>
-      <button class="option-btn" data-value="intermediate" onclick="selectOption(this, 1)">
-        <span class="opt-letter">B</span>
-        <span class="opt-text">6 months – 2 years<span class="opt-sub">I know what I'm doing, making solid progress</span></span>
-      </button>
-      <button class="option-btn" data-value="advanced" onclick="selectOption(this, 1)">
-        <span class="opt-letter">C</span>
-        <span class="opt-text">2+ years<span class="opt-sub">Been at this a while, chasing serious gains</span></span>
-      </button>
+      <button class="option-btn" data-value="beginner" onclick="selectOption(this,1)"><span class="opt-letter">A</span><span class="opt-text">Less than 6 months<span class="opt-sub">Still learning the basics</span></span></button>
+      <button class="option-btn" data-value="intermediate" onclick="selectOption(this,1)"><span class="opt-letter">B</span><span class="opt-text">6 months – 2 years<span class="opt-sub">I know what I'm doing, making solid progress</span></span></button>
+      <button class="option-btn" data-value="advanced" onclick="selectOption(this,1)"><span class="opt-letter">C</span><span class="opt-text">2+ years<span class="opt-sub">Been at this a while, chasing serious gains</span></span></button>
     </div>
   </div>
 
-  <!-- Q2 -->
   <div class="question-card" data-q="2">
     <div class="q-number">Question 02 / 06</div>
     <div class="q-text">How many days per week can you realistically train?</div>
     <div class="options-grid">
-      <button class="option-btn" data-value="2-3" onclick="selectOption(this, 2)">
-        <span class="opt-letter">A</span>
-        <span class="opt-text">2–3 days<span class="opt-sub">Life is busy, I work with what I've got</span></span>
-      </button>
-      <button class="option-btn" data-value="4" onclick="selectOption(this, 2)">
-        <span class="opt-letter">B</span>
-        <span class="opt-text">4 days<span class="opt-sub">Solid commitment, good balance</span></span>
-      </button>
-      <button class="option-btn" data-value="5" onclick="selectOption(this, 2)">
-        <span class="opt-letter">C</span>
-        <span class="opt-text">5 days<span class="opt-sub">I'm locked in and consistent</span></span>
-      </button>
-      <button class="option-btn" data-value="6" onclick="selectOption(this, 2)">
-        <span class="opt-letter">D</span>
-        <span class="opt-text">6 days<span class="opt-sub">The gym is basically my second home</span></span>
-      </button>
+      <button class="option-btn" data-value="2-3" onclick="selectOption(this,2)"><span class="opt-letter">A</span><span class="opt-text">2–3 days<span class="opt-sub">Life is busy, I work with what I've got</span></span></button>
+      <button class="option-btn" data-value="4" onclick="selectOption(this,2)"><span class="opt-letter">B</span><span class="opt-text">4 days<span class="opt-sub">Solid commitment, good balance</span></span></button>
+      <button class="option-btn" data-value="5" onclick="selectOption(this,2)"><span class="opt-letter">C</span><span class="opt-text">5 days<span class="opt-sub">I'm locked in and consistent</span></span></button>
+      <button class="option-btn" data-value="6" onclick="selectOption(this,2)"><span class="opt-letter">D</span><span class="opt-text">6 days<span class="opt-sub">The gym is basically my second home</span></span></button>
     </div>
   </div>
 
-  <!-- Q3 -->
   <div class="question-card" data-q="3">
     <div class="q-number">Question 03 / 06</div>
     <div class="q-text">What is your primary goal?</div>
     <div class="options-grid">
-      <button class="option-btn" data-value="muscle" onclick="selectOption(this, 3)">
-        <span class="opt-letter">A</span>
-        <span class="opt-text">Build muscle & look bigger<span class="opt-sub">Hypertrophy is the name of the game</span></span>
-      </button>
-      <button class="option-btn" data-value="strength" onclick="selectOption(this, 3)">
-        <span class="opt-letter">B</span>
-        <span class="opt-text">Get seriously strong<span class="opt-sub">I care more about numbers than aesthetics</span></span>
-      </button>
-      <button class="option-btn" data-value="both" onclick="selectOption(this, 3)">
-        <span class="opt-letter">C</span>
-        <span class="opt-text">Both size and strength<span class="opt-sub">I want to look strong AND be strong</span></span>
-      </button>
-      <button class="option-btn" data-value="general" onclick="selectOption(this, 3)">
-        <span class="opt-letter">D</span>
-        <span class="opt-text">General fitness & health<span class="opt-sub">Stay active, feel good, look decent</span></span>
-      </button>
+      <button class="option-btn" data-value="muscle" onclick="selectOption(this,3)"><span class="opt-letter">A</span><span class="opt-text">Build muscle &amp; look bigger<span class="opt-sub">Hypertrophy is the name of the game</span></span></button>
+      <button class="option-btn" data-value="strength" onclick="selectOption(this,3)"><span class="opt-letter">B</span><span class="opt-text">Get seriously strong<span class="opt-sub">I care more about numbers than aesthetics</span></span></button>
+      <button class="option-btn" data-value="both" onclick="selectOption(this,3)"><span class="opt-letter">C</span><span class="opt-text">Both size and strength<span class="opt-sub">I want to look strong AND be strong</span></span></button>
+      <button class="option-btn" data-value="general" onclick="selectOption(this,3)"><span class="opt-letter">D</span><span class="opt-text">General fitness &amp; health<span class="opt-sub">Stay active, feel good, look decent</span></span></button>
     </div>
   </div>
 
-  <!-- Q4 -->
   <div class="question-card" data-q="4">
     <div class="q-number">Question 04 / 06</div>
     <div class="q-text">How long do you have per session?</div>
     <div class="options-grid">
-      <button class="option-btn" data-value="short" onclick="selectOption(this, 4)">
-        <span class="opt-letter">A</span>
-        <span class="opt-text">Under 45 minutes<span class="opt-sub">In and out, efficiency is everything</span></span>
-      </button>
-      <button class="option-btn" data-value="medium" onclick="selectOption(this, 4)">
-        <span class="opt-letter">B</span>
-        <span class="opt-text">45–75 minutes<span class="opt-sub">A solid, focused session</span></span>
-      </button>
-      <button class="option-btn" data-value="long" onclick="selectOption(this, 4)">
-        <span class="opt-letter">C</span>
-        <span class="opt-text">75–120 minutes<span class="opt-sub">I'm not in a rush, I train properly</span></span>
-      </button>
+      <button class="option-btn" data-value="short" onclick="selectOption(this,4)"><span class="opt-letter">A</span><span class="opt-text">Under 45 minutes<span class="opt-sub">In and out, efficiency is everything</span></span></button>
+      <button class="option-btn" data-value="medium" onclick="selectOption(this,4)"><span class="opt-letter">B</span><span class="opt-text">45–75 minutes<span class="opt-sub">A solid, focused session</span></span></button>
+      <button class="option-btn" data-value="long" onclick="selectOption(this,4)"><span class="opt-letter">C</span><span class="opt-text">75–120 minutes<span class="opt-sub">I'm not in a rush, I train properly</span></span></button>
     </div>
   </div>
 
-  <!-- Q5 -->
   <div class="question-card" data-q="5">
     <div class="q-number">Question 05 / 06</div>
     <div class="q-text">What kind of training do you enjoy most?</div>
     <div class="options-grid">
-      <button class="option-btn" data-value="compound" onclick="selectOption(this, 5)">
-        <span class="opt-letter">A</span>
-        <span class="opt-text">Big compound lifts<span class="opt-sub">Squat, bench, deadlift — that's the real work</span></span>
-      </button>
-      <button class="option-btn" data-value="bodybuilding" onclick="selectOption(this, 5)">
-        <span class="opt-letter">B</span>
-        <span class="opt-text">Bodybuilding & isolation work<span class="opt-sub">I love dedicating a day to one muscle</span></span>
-      </button>
-      <button class="option-btn" data-value="both" onclick="selectOption(this, 5)">
-        <span class="opt-letter">C</span>
-        <span class="opt-text">A mix of everything<span class="opt-sub">Heavy compounds AND pump work? Yes please</span></span>
-      </button>
+      <button class="option-btn" data-value="compound" onclick="selectOption(this,5)"><span class="opt-letter">A</span><span class="opt-text">Big compound lifts<span class="opt-sub">Squat, bench, deadlift — that's the real work</span></span></button>
+      <button class="option-btn" data-value="bodybuilding" onclick="selectOption(this,5)"><span class="opt-letter">B</span><span class="opt-text">Bodybuilding &amp; isolation work<span class="opt-sub">I love dedicating a day to one muscle</span></span></button>
+      <button class="option-btn" data-value="mixed" onclick="selectOption(this,5)"><span class="opt-letter">C</span><span class="opt-text">A mix of everything<span class="opt-sub">Heavy compounds AND pump work? Yes please</span></span></button>
     </div>
   </div>
 
-  <!-- Q6 -->
   <div class="question-card" data-q="6">
     <div class="q-number">Question 06 / 06</div>
     <div class="q-text">How predictable is your weekly schedule?</div>
     <div class="options-grid">
-      <button class="option-btn" data-value="unpredictable" onclick="selectOption(this, 6)">
-        <span class="opt-letter">A</span>
-        <span class="opt-text">Pretty chaotic — I can't always predict my days<span class="opt-sub">I need flexibility above all</span></span>
-      </button>
-      <button class="option-btn" data-value="moderate" onclick="selectOption(this, 6)">
-        <span class="opt-letter">B</span>
-        <span class="opt-text">Fairly consistent, but life happens<span class="opt-sub">I can plan but sometimes miss sessions</span></span>
-      </button>
-      <button class="option-btn" data-value="consistent" onclick="selectOption(this, 6)">
-        <span class="opt-letter">C</span>
-        <span class="opt-text">Very consistent — I stick to the plan<span class="opt-sub">Structured programs work great for me</span></span>
-      </button>
+      <button class="option-btn" data-value="unpredictable" onclick="selectOption(this,6)"><span class="opt-letter">A</span><span class="opt-text">Pretty chaotic — I can't always predict my days<span class="opt-sub">I need flexibility above all</span></span></button>
+      <button class="option-btn" data-value="moderate" onclick="selectOption(this,6)"><span class="opt-letter">B</span><span class="opt-text">Fairly consistent, but life happens<span class="opt-sub">I can plan but sometimes miss sessions</span></span></button>
+      <button class="option-btn" data-value="consistent" onclick="selectOption(this,6)"><span class="opt-letter">C</span><span class="opt-text">Very consistent — I stick to the plan<span class="opt-sub">Structured programs work great for me</span></span></button>
     </div>
   </div>
 
-  <!-- RESULT SCREEN -->
   <div id="result-screen">
     <div class="result-header">
       <div class="result-eyebrow">Your Recommended Split</div>
@@ -698,22 +182,14 @@
     <div class="result-body">
       <p class="result-description" id="result-desc">—</p>
       <div class="result-stats">
-        <div class="stat-box">
-          <div class="stat-value" id="stat-days">—</div>
-          <div class="stat-label">Days / Week</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-value" id="stat-freq">—</div>
-          <div class="stat-label">Frequency</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-value" id="stat-level">—</div>
-          <div class="stat-label">Level</div>
-        </div>
+        <div class="stat-box"><div class="stat-value" id="stat-days">—</div><div class="stat-label">Days / Week</div></div>
+        <div class="stat-box"><div class="stat-value" id="stat-freq">—</div><div class="stat-label">Frequency</div></div>
+        <div class="stat-box"><div class="stat-value" id="stat-level">—</div><div class="stat-label">Level</div></div>
       </div>
       <div class="schedule-title">Sample Weekly Schedule</div>
       <div class="schedule-grid" id="schedule-grid"></div>
       <div class="cta-row">
+        <button class="btn-primary" onclick="downloadPDF()">&#8681; Download Full Training Plan</button>
         <button class="btn-ghost" onclick="resetQuiz()">Retake Quiz</button>
       </div>
     </div>
@@ -724,249 +200,906 @@
 <div class="footer-line">© 2025 LiftMotion — All Rights Reserved</div>
 
 <script>
-  const answers = {};
+const LOGO_DATA = "data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAMgAyADASIAAhEBAxEB/8QAHQABAQACAwEBAQAAAAAAAAAAAAgHCQQFBgMCAf/EAFsQAQABAwICBAYJDgsHAwMFAQABAgMEBQYHEQgSIUETMTdRYXEVGCJWdHWys9IUFhcjMjZUc5OUlaW00Qk4UmJmcoGCkbHjJDM0Q2d25EKh01OSwiVERmODwf/EABwBAQACAwEBAQAAAAAAAAAAAAABAgUGBwMECP/EAEYRAQABAgMEBAgKCQQCAwAAAAABAhEDBAUGEiExQVFhcQcTFjVygbHBFBUyNFORoaKy0hciIzZU0eHi8DNCZMJSc2KCkv/aAAwDAQACEQMRAD8AzsA/Kj1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/Z";
+const answers = {};
+let currentSplitKey = null;
 
-  const splits = {
-    fullbody: {
-      name: "FULL BODY SPLIT",
-      desc: "You train your entire body every session, 2–3 times per week using big compound movements. It's the most efficient way to build a foundation of strength and muscle, and it's incredibly flexible — miss a session and you haven't skipped a muscle group forever. Perfect for your goal and schedule.",
-      days: "2–3",
-      freq: "2–3×",
-      level: "ALL",
-      schedule: [
-        { label: "Full Body", day: "MON", train: true },
-        { label: "Rest", day: "TUE", train: false },
-        { label: "Full Body", day: "WED", train: true },
-        { label: "Rest", day: "THU", train: false },
-        { label: "Full Body", day: "FRI", train: true },
-        { label: "Rest", day: "SAT", train: false },
-        { label: "Rest", day: "SUN", train: false },
-      ]
-    },
-    upperlower: {
-      name: "UPPER / LOWER",
-      desc: "You alternate between upper body and lower body sessions across 4 days. Every muscle gets trained twice per week — which science shows is the sweet spot for growth. Workouts stay focused and manageable. It's the best-kept secret in training splits and arguably the most effective structure for your goals.",
-      days: "4",
-      freq: "2×",
-      level: "INT",
-      schedule: [
-        { label: "Upper", day: "MON", train: true },
-        { label: "Lower", day: "TUE", train: true },
-        { label: "Rest", day: "WED", train: false },
-        { label: "Upper", day: "THU", train: true },
-        { label: "Lower", day: "FRI", train: true },
-        { label: "Rest", day: "SAT", train: false },
-        { label: "Rest", day: "SUN", train: false },
-      ]
-    },
-    ppl: {
-      name: "PUSH / PULL / LEGS",
-      desc: "Push days hit chest, shoulders, and triceps. Pull days hit back and biceps. Leg days cover the whole lower body. Running this 6 days a week means you hit every muscle twice with serious volume. It groups muscles by how they move together, making each session feel purposeful and athletic.",
-      days: "6",
-      freq: "2×",
-      level: "INT+",
-      schedule: [
-        { label: "Push", day: "MON", train: true },
-        { label: "Pull", day: "TUE", train: true },
-        { label: "Legs", day: "WED", train: true },
-        { label: "Push", day: "THU", train: true },
-        { label: "Pull", day: "FRI", train: true },
-        { label: "Legs", day: "SAT", train: true },
-        { label: "Rest", day: "SUN", train: false },
-      ]
-    },
-    ppl3: {
-      name: "PUSH / PULL / LEGS",
-      desc: "The 3-day version of Push Pull Legs — each muscle group trained once per week with dedicated, focused sessions. Push (chest/shoulders/triceps), Pull (back/biceps), Legs. Clean structure, zero overlap, and enough recovery between sessions to come in fresh every time. Great for your schedule.",
-      days: "3",
-      freq: "1×",
-      level: "INT",
-      schedule: [
-        { label: "Push", day: "MON", train: true },
-        { label: "Rest", day: "TUE", train: false },
-        { label: "Pull", day: "WED", train: true },
-        { label: "Rest", day: "THU", train: false },
-        { label: "Legs", day: "FRI", train: true },
-        { label: "Rest", day: "SAT", train: false },
-        { label: "Rest", day: "SUN", train: false },
-      ]
-    },
-    bro: {
-      name: "BRO SPLIT",
-      desc: "One muscle group per day, maximum volume per session. Chest on Monday, back on Tuesday, shoulders Wednesday, arms Thursday, legs Friday. Each muscle gets one brutal, high-volume day and a full week to recover. Classic for a reason — this style has built incredible physiques for decades.",
-      days: "5",
-      freq: "1×",
-      level: "INT+",
-      schedule: [
-        { label: "Chest", day: "MON", train: true },
-        { label: "Back", day: "TUE", train: true },
-        { label: "Shoulders", day: "WED", train: true },
-        { label: "Arms", day: "THU", train: true },
-        { label: "Legs", day: "FRI", train: true },
-        { label: "Rest", day: "SAT", train: false },
-        { label: "Rest", day: "SUN", train: false },
-      ]
-    },
-    phul: {
-      name: "PHUL",
-      desc: "Power Hypertrophy Upper Lower — a 4-day split that gives you both strength and size in the same week. Two days focus on heavy compound lifts for raw power. Two days shift to higher volume for muscle growth. Every muscle trained twice. Built for people who refuse to choose between being strong and looking strong.",
-      days: "4",
-      freq: "2×",
-      level: "INT",
-      schedule: [
-        { label: "Upper Power", day: "MON", train: true },
-        { label: "Lower Power", day: "TUE", train: true },
-        { label: "Rest", day: "WED", train: false },
-        { label: "Upper Hype", day: "THU", train: true },
-        { label: "Lower Hype", day: "FRI", train: true },
-        { label: "Rest", day: "SAT", train: false },
-        { label: "Rest", day: "SUN", train: false },
-      ]
-    },
-    phat: {
-      name: "PHAT",
-      desc: "Power Hypertrophy Adaptive Training — Dr. Layne Norton's legendary 5-day program. Heavy powerlifting-style work early in the week. High-volume bodybuilding work later. You're essentially doing two sports in one program. Brutal, effective, and built for experienced lifters who want to be both massive and strong.",
-      days: "5",
-      freq: "2×",
-      level: "ADV",
-      schedule: [
-        { label: "Upper Power", day: "MON", train: true },
-        { label: "Lower Power", day: "TUE", train: true },
-        { label: "Rest", day: "WED", train: false },
-        { label: "Back & Shoulders", day: "THU", train: true },
-        { label: "Lower Hype", day: "FRI", train: true },
-        { label: "Chest & Arms", day: "SAT", train: true },
-        { label: "Rest", day: "SUN", train: false },
-      ]
-    },
-    arnold: {
-      name: "ARNOLD SPLIT",
-      desc: "Six days a week, three workouts repeated twice: Chest & Back, Shoulders & Arms, then Legs. The exact routine used by the seven-time Mr. Olympia to build the most iconic physique in bodybuilding history. Not for the faint of heart — but if you've got the drive, the time, and the recovery capacity, this is a legendary program.",
-      days: "6",
-      freq: "2×",
-      level: "ADV",
-      schedule: [
-        { label: "Chest & Back", day: "MON", train: true },
-        { label: "Shoulders & Arms", day: "TUE", train: true },
-        { label: "Legs", day: "WED", train: true },
-        { label: "Chest & Back", day: "THU", train: true },
-        { label: "Shoulders & Arms", day: "FRI", train: true },
-        { label: "Legs", day: "SAT", train: true },
-        { label: "Rest", day: "SUN", train: false },
-      ]
-    }
-  };
+// ─── SPLIT META ────────────────────────────────────────────────────────────────
+const splits = {
+  fullbody: {
+    name: "FULL BODY SPLIT",
+    desc: "You train your entire body every session, 2–3 times per week using big compound movements. Maximum efficiency, maximum flexibility. If you miss a session, you haven't skipped a muscle group forever.",
+    days: "2–3", freq: "2–3x", level: "ALL",
+    schedule: [
+      {label:"Full Body",day:"MON",train:true},{label:"Rest",day:"TUE",train:false},
+      {label:"Full Body",day:"WED",train:true},{label:"Rest",day:"THU",train:false},
+      {label:"Full Body",day:"FRI",train:true},{label:"Rest",day:"SAT",train:false},{label:"Rest",day:"SUN",train:false}
+    ]
+  },
+  upperlower: {
+    name: "UPPER / LOWER SPLIT",
+    desc: "Alternate upper and lower body sessions across 4 days. Every muscle trained twice per week — the sweet spot for growth. Focused sessions, smart recovery.",
+    days: "4", freq: "2x", level: "INT",
+    schedule: [
+      {label:"Upper",day:"MON",train:true},{label:"Lower",day:"TUE",train:true},
+      {label:"Rest",day:"WED",train:false},{label:"Upper",day:"THU",train:true},
+      {label:"Lower",day:"FRI",train:true},{label:"Rest",day:"SAT",train:false},{label:"Rest",day:"SUN",train:false}
+    ]
+  },
+  ppl3: {
+    name: "PUSH / PULL / LEGS",
+    desc: "Three focused days, each built around a movement pattern. Push (chest/shoulders/triceps), Pull (back/biceps), Legs. Clean structure, great recovery, and real focus per session.",
+    days: "3", freq: "1x", level: "INT",
+    schedule: [
+      {label:"Push",day:"MON",train:true},{label:"Rest",day:"TUE",train:false},
+      {label:"Pull",day:"WED",train:true},{label:"Rest",day:"THU",train:false},
+      {label:"Legs",day:"FRI",train:true},{label:"Rest",day:"SAT",train:false},{label:"Rest",day:"SUN",train:false}
+    ]
+  },
+  ppl6: {
+    name: "PUSH / PULL / LEGS (6-Day)",
+    desc: "The full 6-day PPL — every muscle hit twice per week with serious volume. Push, Pull, Legs repeated twice. Built for those locked in and ready to go.",
+    days: "6", freq: "2x", level: "INT+",
+    schedule: [
+      {label:"Push",day:"MON",train:true},{label:"Pull",day:"TUE",train:true},
+      {label:"Legs",day:"WED",train:true},{label:"Push",day:"THU",train:true},
+      {label:"Pull",day:"FRI",train:true},{label:"Legs",day:"SAT",train:true},{label:"Rest",day:"SUN",train:false}
+    ]
+  },
+  bro: {
+    name: "BRO SPLIT",
+    desc: "One muscle group per day, maximum volume, full week of recovery. Chest Monday, Back Tuesday, Shoulders Wednesday, Arms Thursday, Legs Friday. A classic that builds real physiques.",
+    days: "5", freq: "1x", level: "INT+",
+    schedule: [
+      {label:"Chest",day:"MON",train:true},{label:"Back",day:"TUE",train:true},
+      {label:"Shoulders",day:"WED",train:true},{label:"Arms",day:"THU",train:true},
+      {label:"Legs",day:"FRI",train:true},{label:"Rest",day:"SAT",train:false},{label:"Rest",day:"SUN",train:false}
+    ]
+  },
+  phul: {
+    name: "PHUL",
+    desc: "Power Hypertrophy Upper Lower — strength AND size in the same week. Two power days, two hypertrophy days. Every muscle trained twice. Built for people who refuse to choose.",
+    days: "4", freq: "2x", level: "INT",
+    schedule: [
+      {label:"Upper Power",day:"MON",train:true},{label:"Lower Power",day:"TUE",train:true},
+      {label:"Rest",day:"WED",train:false},{label:"Upper Hyp",day:"THU",train:true},
+      {label:"Lower Hyp",day:"FRI",train:true},{label:"Rest",day:"SAT",train:false},{label:"Rest",day:"SUN",train:false}
+    ]
+  },
+  phat: {
+    name: "PHAT",
+    desc: "Power Hypertrophy Adaptive Training by Dr. Layne Norton. Powerlifting meets bodybuilding across 5 days. You will be both massive and genuinely strong.",
+    days: "5", freq: "2x", level: "ADV",
+    schedule: [
+      {label:"Upper Power",day:"MON",train:true},{label:"Lower Power",day:"TUE",train:true},
+      {label:"Rest",day:"WED",train:false},{label:"Back+Shld",day:"THU",train:true},
+      {label:"Lower Hyp",day:"FRI",train:true},{label:"Chest+Arms",day:"SAT",train:true},{label:"Rest",day:"SUN",train:false}
+    ]
+  },
+  arnold: {
+    name: "ARNOLD SPLIT",
+    desc: "Six days a week, three workouts repeated twice. Chest & Back, Shoulders & Arms, Legs. The exact program used by the 7x Mr. Olympia to build the most iconic physique in history.",
+    days: "6", freq: "2x", level: "ADV",
+    schedule: [
+      {label:"Chest+Back",day:"MON",train:true},{label:"Shld+Arms",day:"TUE",train:true},
+      {label:"Legs",day:"WED",train:true},{label:"Chest+Back",day:"THU",train:true},
+      {label:"Shld+Arms",day:"FRI",train:true},{label:"Legs",day:"SAT",train:true},{label:"Rest",day:"SUN",train:false}
+    ]
+  }
+};
 
-  function selectOption(btn, qNum) {
-    const card = btn.closest('.question-card');
-    card.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
-    btn.classList.add('selected');
-    answers[qNum] = btn.dataset.value;
+// ─── FULL TRAINING PLANS ───────────────────────────────────────────────────────
+const trainingPlans = {
 
-    setTimeout(() => {
-      if (qNum < 6) {
-        card.classList.remove('active');
-        document.querySelector(`[data-q="${qNum + 1}"]`).classList.add('active');
-        updateProgress(qNum + 1);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        showResult();
+  fullbody: {
+    title: "FULL BODY SPLIT — 3-DAY PROGRAM",
+    subtitle: "Train 3x per week | Full Commercial Gym",
+    intro: "Perform each session on non-consecutive days (e.g. Mon / Wed / Fri). All three sessions follow the same structure but vary slightly in exercise selection to avoid adaptation.",
+    sessions: [
+      {
+        name: "SESSION A — Full Body",
+        day: "e.g. Monday",
+        exercises: [
+          {exercise:"Barbell Back Squat",sets:"4",reps:"6–8",rest:"3 min",notes:"Focus on depth and bracing"},
+          {exercise:"Barbell Bench Press",sets:"4",reps:"6–8",rest:"3 min",notes:"Retract scapula, controlled descent"},
+          {exercise:"Barbell Bent-Over Row",sets:"3",reps:"8–10",rest:"2 min",notes:"Hinge at hip, drive elbows back"},
+          {exercise:"Overhead Press (Barbell)",sets:"3",reps:"8–10",rest:"2 min",notes:"Brace core, full lockout at top"},
+          {exercise:"Romanian Deadlift",sets:"3",reps:"10–12",rest:"2 min",notes:"Feel the hamstring stretch"},
+          {exercise:"Dumbbell Bicep Curl",sets:"3",reps:"12–15",rest:"60 sec",notes:"No swinging"},
+          {exercise:"Tricep Pushdown (Cable)",sets:"3",reps:"12–15",rest:"60 sec",notes:"Full extension at bottom"}
+        ]
+      },
+      {
+        name: "SESSION B — Full Body",
+        day: "e.g. Wednesday",
+        exercises: [
+          {exercise:"Barbell Deadlift",sets:"4",reps:"5–6",rest:"3–4 min",notes:"Biggest lift of the session"},
+          {exercise:"Incline Dumbbell Press",sets:"4",reps:"8–10",rest:"2 min",notes:"Control the eccentric"},
+          {exercise:"Lat Pulldown (Cable)",sets:"3",reps:"10–12",rest:"2 min",notes:"Pull to upper chest, squeeze at bottom"},
+          {exercise:"Dumbbell Lateral Raise",sets:"3",reps:"15–20",rest:"60 sec",notes:"Light weight, strict form"},
+          {exercise:"Leg Press",sets:"3",reps:"10–12",rest:"2 min",notes:"Full range of motion"},
+          {exercise:"Hammer Curl",sets:"3",reps:"12–15",rest:"60 sec",notes:"Neutral grip throughout"},
+          {exercise:"Skull Crushers (EZ Bar)",sets:"3",reps:"10–12",rest:"90 sec",notes:"Elbows tucked in"}
+        ]
+      },
+      {
+        name: "SESSION C — Full Body",
+        day: "e.g. Friday",
+        exercises: [
+          {exercise:"Hack Squat / Front Squat",sets:"4",reps:"8–10",rest:"2–3 min",notes:"Quad-dominant variation"},
+          {exercise:"Cable Fly / Pec Deck",sets:"3",reps:"12–15",rest:"90 sec",notes:"Full stretch at extension"},
+          {exercise:"Seated Cable Row",sets:"4",reps:"10–12",rest:"2 min",notes:"Neutral spine, row to navel"},
+          {exercise:"Arnold Press (Dumbbell)",sets:"3",reps:"10–12",rest:"90 sec",notes:"Full rotation throughout"},
+          {exercise:"Leg Curl (Machine)",sets:"3",reps:"12–15",rest:"90 sec",notes:"Pause at peak contraction"},
+          {exercise:"EZ Bar Curl",sets:"3",reps:"10–12",rest:"60 sec",notes:"Slow negative"},
+          {exercise:"Overhead Tricep Extension",sets:"3",reps:"12–15",rest:"60 sec",notes:"Keep elbows close to head"}
+        ]
       }
-    }, 350);
+    ]
+  },
+
+  upperlower: {
+    title: "UPPER / LOWER SPLIT — 4-DAY PROGRAM",
+    subtitle: "Train 4x per week | Full Commercial Gym",
+    intro: "Run Upper A on Monday, Lower A on Tuesday, rest Wednesday, Upper B Thursday, Lower B Friday. Every muscle group is trained twice per week for maximum growth stimulus.",
+    sessions: [
+      {
+        name: "UPPER A — Strength Focus",
+        day: "Monday",
+        exercises: [
+          {exercise:"Barbell Bench Press",sets:"4",reps:"4–6",rest:"3 min",notes:"Heavy, compound focus"},
+          {exercise:"Barbell Bent-Over Row",sets:"4",reps:"4–6",rest:"3 min",notes:"Match the bench weight progression"},
+          {exercise:"Overhead Press (Barbell)",sets:"3",reps:"6–8",rest:"2–3 min",notes:"Seated or standing"},
+          {exercise:"Lat Pulldown",sets:"3",reps:"8–10",rest:"2 min",notes:"Wide grip, pull to chest"},
+          {exercise:"Incline Dumbbell Press",sets:"3",reps:"8–10",rest:"2 min",notes:"Upper chest emphasis"},
+          {exercise:"Face Pulls (Cable)",sets:"3",reps:"15–20",rest:"60 sec",notes:"Rear delt and rotator cuff health"},
+          {exercise:"Barbell Curl",sets:"3",reps:"8–10",rest:"60 sec",notes:"Bicep finisher"},
+          {exercise:"Tricep Pushdown",sets:"3",reps:"10–12",rest:"60 sec",notes:"Tricep finisher"}
+        ]
+      },
+      {
+        name: "LOWER A — Strength Focus",
+        day: "Tuesday",
+        exercises: [
+          {exercise:"Barbell Back Squat",sets:"4",reps:"4–6",rest:"3–4 min",notes:"Priority lift — go heavy"},
+          {exercise:"Romanian Deadlift",sets:"4",reps:"6–8",rest:"3 min",notes:"Hinge pattern, hamstring stretch"},
+          {exercise:"Leg Press",sets:"3",reps:"8–10",rest:"2 min",notes:"Quad emphasis, full depth"},
+          {exercise:"Leg Curl (Machine)",sets:"3",reps:"10–12",rest:"2 min",notes:"Isolated hamstring work"},
+          {exercise:"Standing Calf Raise",sets:"4",reps:"12–15",rest:"90 sec",notes:"Full range, slow negative"},
+          {exercise:"Plank",sets:"3",reps:"45–60 sec hold",rest:"60 sec",notes:"Core stability"}
+        ]
+      },
+      {
+        name: "UPPER B — Hypertrophy Focus",
+        day: "Thursday",
+        exercises: [
+          {exercise:"Incline Barbell Press",sets:"4",reps:"8–12",rest:"2 min",notes:"Higher volume upper chest"},
+          {exercise:"Cable Row (Seated)",sets:"4",reps:"10–12",rest:"2 min",notes:"Squeeze at the peak"},
+          {exercise:"Dumbbell Lateral Raise",sets:"4",reps:"15–20",rest:"60 sec",notes:"Strict form, burn the medial delt"},
+          {exercise:"Pec Deck / Cable Fly",sets:"3",reps:"12–15",rest:"90 sec",notes:"Full chest stretch"},
+          {exercise:"Dumbbell Pullover",sets:"3",reps:"12–15",rest:"90 sec",notes:"Lat and chest stretch"},
+          {exercise:"Rear Delt Fly (Machine)",sets:"3",reps:"15–20",rest:"60 sec",notes:"Keep chest on pad"},
+          {exercise:"Preacher Curl",sets:"3",reps:"10–12",rest:"60 sec",notes:"Peak bicep contraction"},
+          {exercise:"Skull Crushers",sets:"3",reps:"10–12",rest:"60 sec",notes:"Elbows locked, slow negative"}
+        ]
+      },
+      {
+        name: "LOWER B — Hypertrophy Focus",
+        day: "Friday",
+        exercises: [
+          {exercise:"Barbell Deadlift",sets:"4",reps:"6–8",rest:"3 min",notes:"Hinge-dominant lower day"},
+          {exercise:"Hack Squat",sets:"4",reps:"10–12",rest:"2 min",notes:"Quad pump focus"},
+          {exercise:"Bulgarian Split Squat",sets:"3",reps:"10–12 each",rest:"2 min",notes:"Unilateral strength and balance"},
+          {exercise:"Leg Extension",sets:"3",reps:"15–20",rest:"60 sec",notes:"Isolated quad finisher"},
+          {exercise:"Seated Leg Curl",sets:"3",reps:"12–15",rest:"90 sec",notes:"Hamstring isolation"},
+          {exercise:"Seated Calf Raise",sets:"4",reps:"15–20",rest:"60 sec",notes:"Soleus emphasis"},
+          {exercise:"Cable Crunch",sets:"3",reps:"15–20",rest:"60 sec",notes:"Core finisher"}
+        ]
+      }
+    ]
+  },
+
+  ppl3: {
+    title: "PUSH / PULL / LEGS — 3-DAY PROGRAM",
+    subtitle: "Train 3x per week | Full Commercial Gym",
+    intro: "One push session, one pull session, one leg session per week. Each muscle group gets a fully dedicated day. Ideal for building a strong foundation with focused volume.",
+    sessions: [
+      {
+        name: "PUSH DAY — Chest, Shoulders, Triceps",
+        day: "e.g. Monday",
+        exercises: [
+          {exercise:"Barbell Bench Press",sets:"4",reps:"6–8",rest:"3 min",notes:"Primary chest movement"},
+          {exercise:"Overhead Press (Barbell)",sets:"4",reps:"6–8",rest:"3 min",notes:"Primary shoulder movement"},
+          {exercise:"Incline Dumbbell Press",sets:"3",reps:"10–12",rest:"2 min",notes:"Upper chest isolation"},
+          {exercise:"Cable Lateral Raise",sets:"4",reps:"15–20",rest:"60 sec",notes:"Medial delt burnout"},
+          {exercise:"Pec Deck / Cable Fly",sets:"3",reps:"12–15",rest:"90 sec",notes:"Chest isolation and stretch"},
+          {exercise:"Tricep Pushdown (Rope)",sets:"3",reps:"12–15",rest:"60 sec",notes:"Elbows pinned to sides"},
+          {exercise:"Overhead Tricep Extension",sets:"3",reps:"12–15",rest:"60 sec",notes:"Long head focus"}
+        ]
+      },
+      {
+        name: "PULL DAY — Back, Biceps",
+        day: "e.g. Wednesday",
+        exercises: [
+          {exercise:"Barbell Deadlift",sets:"4",reps:"5–6",rest:"3–4 min",notes:"Heaviest lift of the week"},
+          {exercise:"Barbell Bent-Over Row",sets:"4",reps:"8–10",rest:"2–3 min",notes:"Upper back thickness"},
+          {exercise:"Lat Pulldown (Wide Grip)",sets:"3",reps:"10–12",rest:"2 min",notes:"Lat width"},
+          {exercise:"Seated Cable Row (Narrow)",sets:"3",reps:"10–12",rest:"2 min",notes:"Mid-back density"},
+          {exercise:"Face Pulls (Rope)",sets:"3",reps:"15–20",rest:"60 sec",notes:"Rear delt and rotator health"},
+          {exercise:"Barbell or EZ Bar Curl",sets:"4",reps:"10–12",rest:"60 sec",notes:"Bicep mass builder"},
+          {exercise:"Hammer Curl",sets:"3",reps:"12–15",rest:"60 sec",notes:"Brachialis and forearm width"}
+        ]
+      },
+      {
+        name: "LEG DAY — Quads, Hamstrings, Glutes, Calves",
+        day: "e.g. Friday",
+        exercises: [
+          {exercise:"Barbell Back Squat",sets:"4",reps:"6–8",rest:"3–4 min",notes:"The king of leg exercises"},
+          {exercise:"Romanian Deadlift",sets:"4",reps:"8–10",rest:"3 min",notes:"Hamstring and glute focus"},
+          {exercise:"Leg Press",sets:"3",reps:"10–15",rest:"2 min",notes:"Quad volume"},
+          {exercise:"Walking Lunges (Dumbbell)",sets:"3",reps:"12 each leg",rest:"2 min",notes:"Unilateral balance work"},
+          {exercise:"Leg Curl (Lying)",sets:"3",reps:"12–15",rest:"90 sec",notes:"Hamstring isolation"},
+          {exercise:"Leg Extension",sets:"3",reps:"15–20",rest:"60 sec",notes:"Quad isolation finisher"},
+          {exercise:"Standing Calf Raise",sets:"4",reps:"15–20",rest:"60 sec",notes:"Full range of motion"}
+        ]
+      }
+    ]
+  },
+
+  ppl6: {
+    title: "PUSH / PULL / LEGS — 6-DAY PROGRAM",
+    subtitle: "Train 6x per week | Full Commercial Gym",
+    intro: "Run Push A, Pull A, Legs A in the first three days, then Push B, Pull B, Legs B. Rest on Sunday. Each muscle trained twice with different emphases — strength-focused in the first rotation, hypertrophy-focused in the second.",
+    sessions: [
+      {
+        name: "PUSH A — Strength Focus",
+        day: "Monday",
+        exercises: [
+          {exercise:"Barbell Bench Press",sets:"4",reps:"4–6",rest:"3–4 min",notes:"Heavy primary movement"},
+          {exercise:"Overhead Press (Barbell)",sets:"4",reps:"5–7",rest:"3 min",notes:"Heavy compound shoulder press"},
+          {exercise:"Incline Dumbbell Press",sets:"3",reps:"8–10",rest:"2 min",notes:"Upper chest accessory"},
+          {exercise:"Dumbbell Lateral Raise",sets:"3",reps:"15",rest:"60 sec",notes:"Medial delt isolation"},
+          {exercise:"Tricep Pushdown (Bar)",sets:"3",reps:"10–12",rest:"90 sec",notes:"Tricep accessory"}
+        ]
+      },
+      {
+        name: "PULL A — Strength Focus",
+        day: "Tuesday",
+        exercises: [
+          {exercise:"Barbell Deadlift",sets:"4",reps:"4–6",rest:"4 min",notes:"Heaviest pull of the week"},
+          {exercise:"Barbell Bent-Over Row",sets:"4",reps:"6–8",rest:"3 min",notes:"Heavy back builder"},
+          {exercise:"Weighted Pull-Up",sets:"3",reps:"6–8",rest:"3 min",notes:"Add weight if bodyweight is easy"},
+          {exercise:"Barbell or EZ Curl",sets:"3",reps:"8–10",rest:"90 sec",notes:"Bicep strength work"},
+          {exercise:"Face Pull (Rope)",sets:"3",reps:"15–20",rest:"60 sec",notes:"Rear delt and joint health"}
+        ]
+      },
+      {
+        name: "LEGS A — Squat Focus",
+        day: "Wednesday",
+        exercises: [
+          {exercise:"Barbell Back Squat",sets:"5",reps:"4–6",rest:"3–4 min",notes:"Primary heavy leg session"},
+          {exercise:"Romanian Deadlift",sets:"4",reps:"6–8",rest:"3 min",notes:"Posterior chain strength"},
+          {exercise:"Leg Press",sets:"3",reps:"10–12",rest:"2 min",notes:"Quad accessory"},
+          {exercise:"Leg Curl (Lying)",sets:"3",reps:"10–12",rest:"90 sec",notes:"Hamstring isolation"},
+          {exercise:"Standing Calf Raise",sets:"4",reps:"12–15",rest:"60 sec",notes:"Calf strength"}
+        ]
+      },
+      {
+        name: "PUSH B — Hypertrophy Focus",
+        day: "Thursday",
+        exercises: [
+          {exercise:"Incline Barbell Press",sets:"4",reps:"10–12",rest:"2 min",notes:"Volume-focused upper chest"},
+          {exercise:"Dumbbell Shoulder Press",sets:"4",reps:"10–12",rest:"2 min",notes:"Shoulder volume"},
+          {exercise:"Cable Fly (Low-to-High)",sets:"3",reps:"12–15",rest:"90 sec",notes:"Lower chest sweep"},
+          {exercise:"Cable Lateral Raise",sets:"4",reps:"15–20",rest:"60 sec",notes:"Medial delt burnout"},
+          {exercise:"Overhead Tricep Extension",sets:"3",reps:"12–15",rest:"60 sec",notes:"Long head volume"},
+          {exercise:"Tricep Dip (Weighted)",sets:"3",reps:"10–12",rest:"90 sec",notes:"Chest and tricep finisher"}
+        ]
+      },
+      {
+        name: "PULL B — Hypertrophy Focus",
+        day: "Friday",
+        exercises: [
+          {exercise:"Lat Pulldown (Wide Grip)",sets:"4",reps:"10–12",rest:"2 min",notes:"Lat width focus"},
+          {exercise:"Seated Cable Row",sets:"4",reps:"10–12",rest:"2 min",notes:"Mid-back thickness"},
+          {exercise:"Single-Arm Dumbbell Row",sets:"3",reps:"12–15",rest:"90 sec",notes:"Unilateral balance"},
+          {exercise:"Rear Delt Fly (Machine)",sets:"4",reps:"15–20",rest:"60 sec",notes:"Rear delt isolation"},
+          {exercise:"Preacher Curl",sets:"3",reps:"10–12",rest:"60 sec",notes:"Peak bicep contraction"},
+          {exercise:"Incline Dumbbell Curl",sets:"3",reps:"12–15",rest:"60 sec",notes:"Long head stretch"}
+        ]
+      },
+      {
+        name: "LEGS B — Hinge & Volume Focus",
+        day: "Saturday",
+        exercises: [
+          {exercise:"Barbell Deadlift",sets:"4",reps:"6–8",rest:"3 min",notes:"Posterior chain primary"},
+          {exercise:"Hack Squat",sets:"4",reps:"10–12",rest:"2 min",notes:"Quad volume"},
+          {exercise:"Bulgarian Split Squat",sets:"3",reps:"10–12 each",rest:"2 min",notes:"Unilateral leg strength"},
+          {exercise:"Leg Extension",sets:"3",reps:"15–20",rest:"60 sec",notes:"Quad isolation finisher"},
+          {exercise:"Seated Leg Curl",sets:"3",reps:"12–15",rest:"90 sec",notes:"Hamstring isolation"},
+          {exercise:"Seated Calf Raise",sets:"4",reps:"15–20",rest:"60 sec",notes:"Soleus focus"}
+        ]
+      }
+    ]
+  },
+
+  bro: {
+    title: "BRO SPLIT — 5-DAY PROGRAM",
+    subtitle: "Train 5x per week | Full Commercial Gym",
+    intro: "One muscle group per day. Maximum volume, maximum focus, full week of recovery per muscle. A time-tested structure for building a complete physique.",
+    sessions: [
+      {
+        name: "CHEST DAY",
+        day: "Monday",
+        exercises: [
+          {exercise:"Barbell Bench Press",sets:"4",reps:"6–8",rest:"3 min",notes:"Primary mass builder"},
+          {exercise:"Incline Barbell Press",sets:"4",reps:"8–10",rest:"2–3 min",notes:"Upper chest focus"},
+          {exercise:"Incline Dumbbell Press",sets:"3",reps:"10–12",rest:"2 min",notes:"Upper chest variation"},
+          {exercise:"Flat Dumbbell Fly",sets:"3",reps:"12–15",rest:"90 sec",notes:"Stretch and squeeze"},
+          {exercise:"Cable Fly (High-to-Low)",sets:"3",reps:"12–15",rest:"90 sec",notes:"Lower chest sweep"},
+          {exercise:"Pec Deck Machine",sets:"3",reps:"15–20",rest:"60 sec",notes:"Chest pump finisher"},
+          {exercise:"Push-Up (Weighted / Standard)",sets:"2",reps:"To failure",rest:"60 sec",notes:"Burnout finisher"}
+        ]
+      },
+      {
+        name: "BACK DAY",
+        day: "Tuesday",
+        exercises: [
+          {exercise:"Barbell Deadlift",sets:"4",reps:"5–6",rest:"4 min",notes:"King of back development"},
+          {exercise:"Barbell Bent-Over Row",sets:"4",reps:"6–8",rest:"3 min",notes:"Thickness builder"},
+          {exercise:"Weighted Pull-Up",sets:"4",reps:"6–10",rest:"2–3 min",notes:"Width builder"},
+          {exercise:"Lat Pulldown (Close Grip)",sets:"3",reps:"10–12",rest:"2 min",notes:"Lower lat sweep"},
+          {exercise:"Seated Cable Row",sets:"3",reps:"10–12",rest:"2 min",notes:"Mid-back density"},
+          {exercise:"Single-Arm Row (Dumbbell)",sets:"3",reps:"12–15",rest:"90 sec",notes:"Unilateral strength"},
+          {exercise:"Straight-Arm Pulldown",sets:"3",reps:"15",rest:"60 sec",notes:"Lat isolation finisher"}
+        ]
+      },
+      {
+        name: "SHOULDER DAY",
+        day: "Wednesday",
+        exercises: [
+          {exercise:"Barbell Overhead Press",sets:"4",reps:"6–8",rest:"3 min",notes:"Primary shoulder mass builder"},
+          {exercise:"Dumbbell Seated Press",sets:"3",reps:"10–12",rest:"2 min",notes:"Full shoulder activation"},
+          {exercise:"Dumbbell Lateral Raise",sets:"4",reps:"15–20",rest:"60 sec",notes:"Medial delt width"},
+          {exercise:"Cable Lateral Raise",sets:"3",reps:"15–20",rest:"60 sec",notes:"Constant tension"},
+          {exercise:"Rear Delt Fly (Dumbbell)",sets:"4",reps:"15–20",rest:"60 sec",notes:"Rear delt isolation"},
+          {exercise:"Face Pull (Cable)",sets:"4",reps:"15–20",rest:"60 sec",notes:"Rear delt and rotator health"},
+          {exercise:"Shrugs (Barbell or Dumbbell)",sets:"3",reps:"12–15",rest:"90 sec",notes:"Upper trap development"}
+        ]
+      },
+      {
+        name: "ARMS DAY",
+        day: "Thursday",
+        exercises: [
+          {exercise:"EZ Bar Curl",sets:"4",reps:"8–10",rest:"2 min",notes:"Primary bicep mass movement"},
+          {exercise:"Incline Dumbbell Curl",sets:"3",reps:"10–12",rest:"90 sec",notes:"Long head stretch"},
+          {exercise:"Concentration Curl",sets:"3",reps:"12–15",rest:"60 sec",notes:"Peak contraction focus"},
+          {exercise:"Cable Hammer Curl",sets:"3",reps:"12–15",rest:"60 sec",notes:"Brachialis and forearms"},
+          {exercise:"Close Grip Bench Press",sets:"4",reps:"8–10",rest:"2 min",notes:"Primary tricep mass movement"},
+          {exercise:"Skull Crushers (EZ Bar)",sets:"3",reps:"10–12",rest:"90 sec",notes:"Long head focus"},
+          {exercise:"Tricep Pushdown (Rope)",sets:"3",reps:"12–15",rest:"60 sec",notes:"Lateral head isolation"},
+          {exercise:"Overhead Tricep Ext (Cable)",sets:"3",reps:"12–15",rest:"60 sec",notes:"Long head finisher"}
+        ]
+      },
+      {
+        name: "LEG DAY",
+        day: "Friday",
+        exercises: [
+          {exercise:"Barbell Back Squat",sets:"5",reps:"6–8",rest:"3–4 min",notes:"Non-negotiable. Do not skip."},
+          {exercise:"Romanian Deadlift",sets:"4",reps:"8–10",rest:"3 min",notes:"Hamstring and glute builder"},
+          {exercise:"Leg Press",sets:"4",reps:"10–15",rest:"2 min",notes:"Quad volume"},
+          {exercise:"Walking Lunges (Dumbbell)",sets:"3",reps:"12 each",rest:"2 min",notes:"Unilateral glute work"},
+          {exercise:"Leg Curl (Lying)",sets:"4",reps:"12–15",rest:"90 sec",notes:"Hamstring isolation"},
+          {exercise:"Leg Extension",sets:"3",reps:"15–20",rest:"60 sec",notes:"Quad finisher"},
+          {exercise:"Standing Calf Raise",sets:"4",reps:"15–20",rest:"60 sec",notes:"Full ROM"},
+          {exercise:"Seated Calf Raise",sets:"3",reps:"20",rest:"60 sec",notes:"Soleus focus"}
+        ]
+      }
+    ]
+  },
+
+  phul: {
+    title: "PHUL — POWER HYPERTROPHY UPPER LOWER",
+    subtitle: "Train 4x per week | Full Commercial Gym",
+    intro: "Two power days (low reps, heavy load) and two hypertrophy days (higher volume). Every muscle trained twice per week. Built to develop both maximum strength and muscle size simultaneously.",
+    sessions: [
+      {
+        name: "UPPER POWER",
+        day: "Monday",
+        exercises: [
+          {exercise:"Barbell Bench Press",sets:"3",reps:"3–5",rest:"4 min",notes:"Max effort — track your PR"},
+          {exercise:"Barbell Bent-Over Row",sets:"3",reps:"3–5",rest:"4 min",notes:"Heavy, match bench progression"},
+          {exercise:"Weighted Pull-Up",sets:"2",reps:"6–8",rest:"3 min",notes:"Add weight if possible"},
+          {exercise:"Overhead Press (Barbell)",sets:"2",reps:"5–7",rest:"3 min",notes:"Seated or standing"},
+          {exercise:"EZ Bar Curl",sets:"2",reps:"6–10",rest:"2 min",notes:"Bicep strength accessory"},
+          {exercise:"Skull Crushers",sets:"2",reps:"6–10",rest:"2 min",notes:"Tricep strength accessory"}
+        ]
+      },
+      {
+        name: "LOWER POWER",
+        day: "Tuesday",
+        exercises: [
+          {exercise:"Barbell Back Squat",sets:"3",reps:"3–5",rest:"4 min",notes:"Primary lower power movement"},
+          {exercise:"Barbell Deadlift",sets:"3",reps:"3–5",rest:"4 min",notes:"Track your 1RM progress"},
+          {exercise:"Leg Press",sets:"2",reps:"10–15",rest:"2 min",notes:"Accessory quad volume"},
+          {exercise:"Leg Curl (Lying)",sets:"2",reps:"6–10",rest:"2 min",notes:"Hamstring accessory"},
+          {exercise:"Standing Calf Raise",sets:"3",reps:"6–10",rest:"90 sec",notes:"Weighted for strength"}
+        ]
+      },
+      {
+        name: "UPPER HYPERTROPHY",
+        day: "Thursday",
+        exercises: [
+          {exercise:"Incline Barbell Press",sets:"4",reps:"8–12",rest:"2 min",notes:"Upper chest volume focus"},
+          {exercise:"Cable Row (Seated)",sets:"4",reps:"8–12",rest:"2 min",notes:"Mid-back pump"},
+          {exercise:"Flat Dumbbell Press",sets:"3",reps:"10–12",rest:"2 min",notes:"Chest stretch and squeeze"},
+          {exercise:"Lat Pulldown",sets:"3",reps:"10–12",rest:"2 min",notes:"Lat width accessory"},
+          {exercise:"Dumbbell Lateral Raise",sets:"4",reps:"12–20",rest:"60 sec",notes:"Medial delt isolation"},
+          {exercise:"Face Pull (Cable)",sets:"3",reps:"15–20",rest:"60 sec",notes:"Rear delt health"},
+          {exercise:"Preacher Curl",sets:"3",reps:"10–12",rest:"60 sec",notes:"Bicep peak"},
+          {exercise:"Tricep Pushdown (Rope)",sets:"3",reps:"10–12",rest:"60 sec",notes:"Tricep isolation"}
+        ]
+      },
+      {
+        name: "LOWER HYPERTROPHY",
+        day: "Friday",
+        exercises: [
+          {exercise:"Hack Squat",sets:"4",reps:"8–12",rest:"2 min",notes:"Quad hypertrophy focus"},
+          {exercise:"Romanian Deadlift",sets:"4",reps:"8–12",rest:"2 min",notes:"Hamstring volume"},
+          {exercise:"Bulgarian Split Squat",sets:"3",reps:"10–12 each",rest:"2 min",notes:"Unilateral strength and size"},
+          {exercise:"Leg Extension",sets:"3",reps:"15–20",rest:"60 sec",notes:"Quad isolation"},
+          {exercise:"Seated Leg Curl",sets:"3",reps:"12–15",rest:"90 sec",notes:"Hamstring isolation"},
+          {exercise:"Seated Calf Raise",sets:"3",reps:"15–20",rest:"60 sec",notes:"Soleus focus"},
+          {exercise:"Cable Crunch",sets:"3",reps:"15–20",rest:"60 sec",notes:"Core finisher"}
+        ]
+      }
+    ]
+  },
+
+  phat: {
+    title: "PHAT — POWER HYPERTROPHY ADAPTIVE TRAINING",
+    subtitle: "Train 5x per week | Full Commercial Gym | Dr. Layne Norton",
+    intro: "Days 1–2: pure power work (3–5 rep ranges, maximal strength). Days 4–6: hypertrophy work with speed sets and high volume. The most advanced and complete hybrid program available.",
+    sessions: [
+      {
+        name: "UPPER POWER",
+        day: "Monday",
+        exercises: [
+          {exercise:"Barbell Bench Press",sets:"3",reps:"3–5",rest:"4 min",notes:"Heaviest upper push of the week"},
+          {exercise:"Weighted Pull-Up",sets:"3",reps:"3–5",rest:"4 min",notes:"Heaviest upper pull of the week"},
+          {exercise:"Barbell Overhead Press",sets:"2",reps:"5–7",rest:"3 min",notes:"Shoulder strength base"},
+          {exercise:"Barbell Row (Pronated)",sets:"2",reps:"5–7",rest:"3 min",notes:"Upper back strength"},
+          {exercise:"EZ Bar Curl",sets:"2",reps:"6–10",rest:"2 min",notes:"Bicep strength"},
+          {exercise:"Close Grip Bench Press",sets:"2",reps:"6–10",rest:"2 min",notes:"Tricep strength"}
+        ]
+      },
+      {
+        name: "LOWER POWER",
+        day: "Tuesday",
+        exercises: [
+          {exercise:"Barbell Back Squat",sets:"3",reps:"3–5",rest:"4–5 min",notes:"Max effort squat session"},
+          {exercise:"Barbell Deadlift",sets:"3",reps:"3–5",rest:"4–5 min",notes:"Max effort deadlift session"},
+          {exercise:"Hack Squat",sets:"2",reps:"6–10",rest:"2–3 min",notes:"Quad accessory"},
+          {exercise:"Leg Curl (Lying)",sets:"2",reps:"6–10",rest:"2 min",notes:"Hamstring accessory"},
+          {exercise:"Standing Calf Raise",sets:"3",reps:"6–10",rest:"90 sec",notes:"Strength-focused calf work"}
+        ]
+      },
+      {
+        name: "BACK & SHOULDERS HYPERTROPHY",
+        day: "Thursday",
+        exercises: [
+          {exercise:"Lat Pulldown (Wide Grip)",sets:"3",reps:"8–12",rest:"2 min",notes:"Speed sets — controlled but powerful"},
+          {exercise:"Seated Cable Row",sets:"3",reps:"8–12",rest:"2 min",notes:"Mid-back volume"},
+          {exercise:"Dumbbell Row (Single Arm)",sets:"2",reps:"12–15",rest:"90 sec",notes:"Unilateral back work"},
+          {exercise:"Straight-Arm Pulldown",sets:"2",reps:"12–15",rest:"60 sec",notes:"Lat isolation"},
+          {exercise:"Seated Dumbbell Press",sets:"3",reps:"8–12",rest:"2 min",notes:"Shoulder hypertrophy"},
+          {exercise:"Cable Lateral Raise",sets:"3",reps:"12–20",rest:"60 sec",notes:"Medial delt"},
+          {exercise:"Rear Delt Fly (Machine)",sets:"3",reps:"12–20",rest:"60 sec",notes:"Rear delt isolation"},
+          {exercise:"Shrugs (Barbell)",sets:"2",reps:"12–15",rest:"90 sec",notes:"Trap development"}
+        ]
+      },
+      {
+        name: "LOWER HYPERTROPHY",
+        day: "Friday",
+        exercises: [
+          {exercise:"Barbell Squat (Speed Sets)",sets:"6",reps:"3 at 65% 1RM",rest:"90 sec",notes:"Explosive speed focus"},
+          {exercise:"Deadlift (Speed Sets)",sets:"6",reps:"3 at 65% 1RM",rest:"90 sec",notes:"Bar speed and power"},
+          {exercise:"Leg Press",sets:"3",reps:"10–15",rest:"2 min",notes:"Quad volume"},
+          {exercise:"Romanian Deadlift",sets:"3",reps:"10–15",rest:"2 min",notes:"Hamstring volume"},
+          {exercise:"Leg Extension",sets:"2",reps:"15–20",rest:"60 sec",notes:"Quad isolation"},
+          {exercise:"Lying Leg Curl",sets:"2",reps:"12–15",rest:"60 sec",notes:"Hamstring isolation"},
+          {exercise:"Seated Calf Raise",sets:"3",reps:"15–20",rest:"60 sec",notes:"Calf volume"}
+        ]
+      },
+      {
+        name: "CHEST & ARMS HYPERTROPHY",
+        day: "Saturday",
+        exercises: [
+          {exercise:"Bench Press (Speed Sets)",sets:"6",reps:"3 at 65% 1RM",rest:"90 sec",notes:"Explosive speed focus"},
+          {exercise:"Incline Dumbbell Press",sets:"3",reps:"8–12",rest:"2 min",notes:"Upper chest hypertrophy"},
+          {exercise:"Cable Fly / Pec Deck",sets:"3",reps:"12–15",rest:"90 sec",notes:"Chest isolation"},
+          {exercise:"Preacher Curl",sets:"3",reps:"10–12",rest:"60 sec",notes:"Bicep peak contraction"},
+          {exercise:"Incline Dumbbell Curl",sets:"2",reps:"12–15",rest:"60 sec",notes:"Long head stretch"},
+          {exercise:"Cable Curl",sets:"2",reps:"12–15",rest:"60 sec",notes:"Constant tension"},
+          {exercise:"Skull Crushers",sets:"3",reps:"10–12",rest:"90 sec",notes:"Tricep long head"},
+          {exercise:"Cable Pushdown (Rope)",sets:"2",reps:"12–15",rest:"60 sec",notes:"Lateral head isolation"},
+          {exercise:"Overhead Tricep Ext",sets:"2",reps:"12–15",rest:"60 sec",notes:"Long head finisher"}
+        ]
+      }
+    ]
+  },
+
+  arnold: {
+    title: "ARNOLD SPLIT — 6-DAY PROGRAM",
+    subtitle: "Train 6x per week | Full Commercial Gym | Inspired by Arnold Schwarzenegger",
+    intro: "Three workouts, each performed twice per week. Chest & Back are paired together (opposing muscles = efficient supersets). Then Shoulders & Arms. Then Legs. This is high volume. This is legendary.",
+    sessions: [
+      {
+        name: "CHEST & BACK — Session 1",
+        day: "Monday",
+        exercises: [
+          {exercise:"Barbell Bench Press",sets:"4",reps:"6–8",rest:"3 min",notes:"Heavy chest primary"},
+          {exercise:"Barbell Bent-Over Row",sets:"4",reps:"6–8",rest:"3 min",notes:"Superset with bench if advanced"},
+          {exercise:"Incline Barbell Press",sets:"4",reps:"8–10",rest:"2 min",notes:"Upper chest focus"},
+          {exercise:"Weighted Pull-Up",sets:"4",reps:"8–10",rest:"2 min",notes:"Back width primary"},
+          {exercise:"Dumbbell Fly",sets:"3",reps:"12–15",rest:"90 sec",notes:"Chest stretch and pump"},
+          {exercise:"Seated Cable Row",sets:"3",reps:"10–12",rest:"2 min",notes:"Mid-back density"},
+          {exercise:"Cable Fly",sets:"3",reps:"12–15",rest:"90 sec",notes:"Chest isolation"},
+          {exercise:"Lat Pulldown",sets:"3",reps:"10–12",rest:"2 min",notes:"Lat isolation finisher"}
+        ]
+      },
+      {
+        name: "SHOULDERS & ARMS — Session 1",
+        day: "Tuesday",
+        exercises: [
+          {exercise:"Barbell Overhead Press",sets:"4",reps:"6–8",rest:"3 min",notes:"Primary shoulder mass"},
+          {exercise:"EZ Bar Curl",sets:"4",reps:"8–10",rest:"2 min",notes:"Primary bicep movement"},
+          {exercise:"Dumbbell Lateral Raise",sets:"4",reps:"12–15",rest:"60 sec",notes:"Medial delt width"},
+          {exercise:"Close Grip Bench Press",sets:"4",reps:"8–10",rest:"2 min",notes:"Primary tricep movement"},
+          {exercise:"Rear Delt Fly (Dumbbell)",sets:"3",reps:"15–20",rest:"60 sec",notes:"Rear delt isolation"},
+          {exercise:"Preacher Curl",sets:"3",reps:"10–12",rest:"90 sec",notes:"Bicep peak"},
+          {exercise:"Skull Crushers",sets:"3",reps:"10–12",rest:"90 sec",notes:"Tricep long head"},
+          {exercise:"Face Pull (Cable)",sets:"3",reps:"15",rest:"60 sec",notes:"Rotator cuff health"}
+        ]
+      },
+      {
+        name: "LEGS — Session 1",
+        day: "Wednesday",
+        exercises: [
+          {exercise:"Barbell Back Squat",sets:"5",reps:"6–8",rest:"3–4 min",notes:"Volume squats — go heavy"},
+          {exercise:"Romanian Deadlift",sets:"4",reps:"8–10",rest:"3 min",notes:"Posterior chain"},
+          {exercise:"Leg Press",sets:"4",reps:"10–15",rest:"2 min",notes:"Quad volume"},
+          {exercise:"Leg Curl (Lying)",sets:"4",reps:"12–15",rest:"90 sec",notes:"Hamstring isolation"},
+          {exercise:"Leg Extension",sets:"3",reps:"15–20",rest:"60 sec",notes:"Quad pump finisher"},
+          {exercise:"Standing Calf Raise",sets:"4",reps:"15–20",rest:"60 sec",notes:"Full ROM calf"},
+          {exercise:"Seated Calf Raise",sets:"3",reps:"20",rest:"60 sec",notes:"Soleus focus"}
+        ]
+      },
+      {
+        name: "CHEST & BACK — Session 2",
+        day: "Thursday",
+        exercises: [
+          {exercise:"Incline Dumbbell Press",sets:"4",reps:"10–12",rest:"2 min",notes:"Upper chest volume"},
+          {exercise:"T-Bar Row",sets:"4",reps:"10–12",rest:"2 min",notes:"Thickness and density"},
+          {exercise:"Flat Dumbbell Press",sets:"3",reps:"10–12",rest:"2 min",notes:"Chest pump"},
+          {exercise:"Single-Arm Dumbbell Row",sets:"3",reps:"12–15",rest:"90 sec",notes:"Unilateral back work"},
+          {exercise:"Pec Deck Machine",sets:"3",reps:"15–20",rest:"60 sec",notes:"Chest isolation"},
+          {exercise:"Straight-Arm Pulldown",sets:"3",reps:"15",rest:"60 sec",notes:"Lat isolation"},
+          {exercise:"Push-Up (Weighted)",sets:"2",reps:"To failure",rest:"60 sec",notes:"Burnout"}
+        ]
+      },
+      {
+        name: "SHOULDERS & ARMS — Session 2",
+        day: "Friday",
+        exercises: [
+          {exercise:"Dumbbell Seated Press (Arnold Press)",sets:"4",reps:"10–12",rest:"2 min",notes:"Arnold's signature move"},
+          {exercise:"Incline Dumbbell Curl",sets:"4",reps:"10–12",rest:"90 sec",notes:"Long head bicep stretch"},
+          {exercise:"Cable Lateral Raise",sets:"4",reps:"15–20",rest:"60 sec",notes:"Constant tension medial delt"},
+          {exercise:"Overhead Tricep Extension (Cable)",sets:"4",reps:"12–15",rest:"90 sec",notes:"Long head volume"},
+          {exercise:"Rear Delt Machine Fly",sets:"3",reps:"15–20",rest:"60 sec",notes:"Rear delt volume"},
+          {exercise:"Hammer Curl",sets:"3",reps:"12–15",rest:"60 sec",notes:"Brachialis width"},
+          {exercise:"Tricep Pushdown (Rope)",sets:"3",reps:"12–15",rest:"60 sec",notes:"Lateral head isolation"},
+          {exercise:"Shrugs (Dumbbell)",sets:"3",reps:"12–15",rest:"90 sec",notes:"Upper trap"}
+        ]
+      },
+      {
+        name: "LEGS — Session 2",
+        day: "Saturday",
+        exercises: [
+          {exercise:"Hack Squat",sets:"4",reps:"10–12",rest:"2 min",notes:"Quad hypertrophy focus"},
+          {exercise:"Barbell Deadlift",sets:"4",reps:"6–8",rest:"3 min",notes:"Posterior chain power"},
+          {exercise:"Bulgarian Split Squat",sets:"3",reps:"10–12 each",rest:"2 min",notes:"Unilateral leg strength"},
+          {exercise:"Lying Leg Curl",sets:"4",reps:"12–15",rest:"90 sec",notes:"Hamstring volume"},
+          {exercise:"Walking Lunges (Dumbbell)",sets:"3",reps:"12 each",rest:"2 min",notes:"Glute and quad"},
+          {exercise:"Leg Extension",sets:"3",reps:"15–20",rest:"60 sec",notes:"Quad finisher"},
+          {exercise:"Standing Calf Raise",sets:"5",reps:"20",rest:"60 sec",notes:"High volume calf finisher"}
+        ]
+      }
+    ]
+  }
+};
+
+// ─── QUIZ LOGIC ────────────────────────────────────────────────────────────────
+function selectOption(btn, qNum) {
+  const card = btn.closest('.question-card');
+  card.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  answers[qNum] = btn.dataset.value;
+  setTimeout(() => {
+    if (qNum < 6) {
+      card.classList.remove('active');
+      document.querySelector('[data-q="'+(qNum+1)+'"]').classList.add('active');
+      updateProgress(qNum + 1);
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    } else {
+      showResult();
+    }
+  }, 350);
+}
+
+function updateProgress(q) {
+  const pct = Math.round(((q-1)/6)*100);
+  document.getElementById('progress-fill').style.width = pct+'%';
+  document.getElementById('progress-text').textContent = 'Question '+q+' of 6';
+  document.getElementById('progress-pct').textContent = pct+'%';
+}
+
+function calcSplit() {
+  const exp = answers[1], days = answers[2], goal = answers[3], style = answers[5], schedule = answers[6];
+  if (exp === 'beginner' || schedule === 'unpredictable' || days === '2-3') return 'fullbody';
+  if (goal === 'both') {
+    if (days === '4') return 'phul';
+    if (days === '5' || days === '6') return 'phat';
+  }
+  if (exp === 'advanced' && days === '6' && style === 'bodybuilding') return 'arnold';
+  if (days === '6') return 'ppl6';
+  if (days === '5') return (goal === 'both' || style === 'compound') ? 'phat' : 'bro';
+  if (days === '4') return (style === 'compound' || goal === 'both') ? 'phul' : 'upperlower';
+  return 'upperlower';
+}
+
+function showResult() {
+  document.querySelectorAll('.question-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('progress-wrap').style.display = 'none';
+  currentSplitKey = calcSplit();
+  const split = splits[currentSplitKey];
+  document.getElementById('result-name').textContent = split.name;
+  document.getElementById('result-desc').textContent = split.desc;
+  document.getElementById('stat-days').textContent = split.days;
+  document.getElementById('stat-freq').textContent = split.freq;
+  document.getElementById('stat-level').textContent = split.level;
+  const grid = document.getElementById('schedule-grid');
+  grid.innerHTML = '';
+  split.schedule.forEach(d => {
+    const box = document.createElement('div');
+    box.className = 'day-box ' + (d.train ? 'train' : 'rest');
+    box.innerHTML = '<span class="day-name">'+d.day+'</span><span class="day-focus">'+d.label+'</span>';
+    grid.appendChild(box);
+  });
+  document.getElementById('result-screen').classList.add('active');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function resetQuiz() {
+  Object.keys(answers).forEach(k => delete answers[k]);
+  document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('result-screen').classList.remove('active');
+  document.getElementById('progress-wrap').style.display = '';
+  document.querySelector('[data-q="1"]').classList.add('active');
+  updateProgress(1);
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// ─── PDF GENERATION ────────────────────────────────────────────────────────────
+function downloadPDF() {
+  const { jsPDF } = window.jspdf;
+  const plan = trainingPlans[currentSplitKey];
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const W = 210, H = 297;
+  const LIME = [200, 240, 0];
+  const BLACK = [10, 10, 10];
+  const DARK = [25, 25, 25];
+  const MID = [40, 40, 40];
+  const GREY = [90, 90, 90];
+  const WHITE = [245, 245, 245];
+
+  let pageNum = 0;
+
+  function newPage() {
+    if (pageNum > 0) doc.addPage();
+    pageNum++;
+    // Background
+    doc.setFillColor(...BLACK);
+    doc.rect(0, 0, W, H, 'F');
+    // Top lime bar
+    doc.setFillColor(...LIME);
+    doc.rect(0, 0, W, 14, 'F');
+    // Logo area
+    try { doc.addImage(LOGO_DATA, 'PNG', 6, 1, 12, 12); } catch(e) {}
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(...BLACK);
+    doc.text('LIFTMOTION', 20, 9);
+    // Right side of header
+    doc.setFontSize(7);
+    doc.text('TRAINING PLAN', W - 8, 9, {align: 'right'});
+    // Footer
+    doc.setFillColor(...MID);
+    doc.rect(0, H - 10, W, 10, 'F');
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...GREY);
+    doc.text('liftmotion.com  |  ' + plan.title, 10, H - 3.5);
+    doc.text('Page ' + pageNum, W - 10, H - 3.5, {align: 'right'});
   }
 
-  function updateProgress(q) {
-    const pct = Math.round(((q - 1) / 6) * 100);
-    document.getElementById('progress-fill').style.width = pct + '%';
-    document.getElementById('progress-text').textContent = `Question ${q} of 6`;
-    document.getElementById('progress-pct').textContent = pct + '%';
+  // ── COVER PAGE ──
+  newPage();
+  // Big lime accent block
+  doc.setFillColor(...LIME);
+  doc.rect(0, 55, 8, 80, 'F');
+  // Title
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(38);
+  doc.setTextColor(...LIME);
+  const titleLines = plan.title.split('—');
+  doc.text((titleLines[0] || plan.title).trim(), 20, 90);
+  if (titleLines[1]) {
+    doc.setFontSize(24);
+    doc.setTextColor(...WHITE);
+    doc.text(('— ' + titleLines[1]).trim(), 20, 105);
   }
+  // Subtitle
+  doc.setFontSize(10);
+  doc.setTextColor(...GREY);
+  doc.setFont('helvetica', 'normal');
+  doc.text(plan.subtitle, 20, 118);
+  // Divider
+  doc.setDrawColor(...LIME);
+  doc.setLineWidth(0.5);
+  doc.line(20, 124, W - 20, 124);
+  // Intro text
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(200, 200, 200);
+  const introLines = doc.splitTextToSize(plan.intro, W - 40);
+  doc.text(introLines, 20, 134);
+  // Session count badge
+  const numSessions = plan.sessions.length;
+  doc.setFillColor(...LIME);
+  doc.rect(20, 175, 60, 24, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(22);
+  doc.setTextColor(...BLACK);
+  doc.text(numSessions + ' SESSIONS', 50, 191, {align:'center'});
+  doc.setFillColor(...DARK);
+  doc.rect(84, 175, 60, 24, 'F');
+  doc.setFontSize(22);
+  doc.setTextColor(...LIME);
+  doc.text(splits[currentSplitKey].days + ' DAYS/WK', 114, 191, {align:'center'});
+  doc.setFillColor(...MID);
+  doc.rect(148, 175, 42, 24, 'F');
+  doc.setFontSize(14);
+  doc.setTextColor(...WHITE);
+  doc.text(splits[currentSplitKey].level, 169, 191, {align:'center'});
+  // Bottom note
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(8.5);
+  doc.setTextColor(...GREY);
+  doc.text('Use progressive overload: increase weight or reps each week. Track your lifts.', 20, 220);
+  doc.text('Rest days are not optional — recovery is where you grow.', 20, 228);
 
-  function calcSplit() {
-    const exp = answers[1];
-    const days = answers[2];
-    const goal = answers[3];
-    const time = answers[4];
-    const style = answers[5];
-    const schedule = answers[6];
+  // ── SESSION PAGES ──
+  plan.sessions.forEach((session) => {
+    newPage();
+    let y = 24;
 
-    // Beginner or chaotic schedule → full body
-    if (exp === 'beginner' || schedule === 'unpredictable' || days === '2-3') return 'fullbody';
+    // Session header block
+    doc.setFillColor(...LIME);
+    doc.rect(10, y, W - 20, 16, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.setTextColor(...BLACK);
+    doc.text(session.name, 16, y + 10.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.text(session.day, W - 16, y + 10.5, {align: 'right'});
+    y += 22;
 
-    // Both strength and size
-    if (goal === 'both') {
-      if (days === '4') return 'phul';
-      if (days === '5') return 'phat';
-      if (days === '6') return 'phat';
-    }
+    // Column headers
+    const cols = { ex: 12, sets: 110, reps: 124, rest: 145, notes: 165 };
+    doc.setFillColor(...MID);
+    doc.rect(10, y, W - 20, 8, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(...LIME);
+    doc.text('EXERCISE', cols.ex, y + 5.5);
+    doc.text('SETS', cols.sets, y + 5.5);
+    doc.text('REPS', cols.reps, y + 5.5);
+    doc.text('REST', cols.rest, y + 5.5);
+    doc.text('NOTES', cols.notes, y + 5.5);
+    y += 10;
 
-    // Advanced + 6 days + bodybuilding = Arnold
-    if (exp === 'advanced' && days === '6' && style === 'bodybuilding') return 'arnold';
-
-    // 6 days intermediate/advanced
-    if (days === '6') return 'ppl';
-
-    // 5 days
-    if (days === '5') {
-      if (goal === 'strength' || style === 'compound') return 'phat';
-      return 'bro';
-    }
-
-    // 4 days
-    if (days === '4') {
-      if (goal === 'both' || style === 'both' || style === 'compound') return 'phul';
-      if (goal === 'muscle' && style === 'bodybuilding') return 'bro';
-      return 'upperlower';
-    }
-
-    // 3 days
-    if (days === '2-3') {
-      if (exp === 'intermediate' || exp === 'advanced') return 'ppl3';
-      return 'fullbody';
-    }
-
-    return 'upperlower';
-  }
-
-  function showResult() {
-    document.querySelectorAll('.question-card').forEach(c => c.classList.remove('active'));
-    document.getElementById('progress-wrap').style.display = 'none';
-
-    const splitKey = calcSplit();
-    const split = splits[splitKey];
-
-    document.getElementById('result-name').textContent = split.name;
-    document.getElementById('result-desc').textContent = split.desc;
-    document.getElementById('stat-days').textContent = split.days;
-    document.getElementById('stat-freq').textContent = split.freq;
-    document.getElementById('stat-level').textContent = split.level;
-
-    const grid = document.getElementById('schedule-grid');
-    grid.innerHTML = '';
-    split.schedule.forEach(d => {
-      const box = document.createElement('div');
-      box.className = 'day-box ' + (d.train ? 'train' : 'rest');
-      box.innerHTML = `<span class="day-name">${d.day}</span><span class="day-focus">${d.label}</span>`;
-      grid.appendChild(box);
+    // Exercise rows
+    session.exercises.forEach((ex, i) => {
+      const rowH = 13;
+      if (y + rowH > H - 18) {
+        newPage();
+        y = 24;
+        // Re-draw column headers
+        doc.setFillColor(...MID);
+        doc.rect(10, y, W - 20, 8, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(...LIME);
+        doc.text('EXERCISE', cols.ex, y + 5.5);
+        doc.text('SETS', cols.sets, y + 5.5);
+        doc.text('REPS', cols.reps, y + 5.5);
+        doc.text('REST', cols.rest, y + 5.5);
+        doc.text('NOTES', cols.notes, y + 5.5);
+        y += 10;
+      }
+      // Alternating row bg
+      doc.setFillColor(i % 2 === 0 ? 20 : 30, i % 2 === 0 ? 20 : 30, i % 2 === 0 ? 20 : 30);
+      doc.rect(10, y, W - 20, rowH, 'F');
+      // Left accent
+      doc.setFillColor(...LIME);
+      doc.rect(10, y, 3, rowH, 'F');
+      // Exercise name
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(...WHITE);
+      doc.text(ex.exercise, cols.ex + 4, y + 5);
+      // Notes (smaller, grey)
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.5);
+      doc.setTextColor(...GREY);
+      doc.text(ex.notes || '', cols.ex + 4, y + 10);
+      // Sets
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(...LIME);
+      doc.text(ex.sets, cols.sets, y + 7.5);
+      // Reps
+      doc.setTextColor(...WHITE);
+      doc.setFontSize(7.5);
+      doc.text(ex.reps, cols.reps, y + 7.5);
+      // Rest
+      doc.setTextColor(180, 180, 180);
+      doc.text(ex.rest, cols.rest, y + 7.5);
+      // Notes column
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(6.5);
+      doc.setTextColor(130, 130, 130);
+      const noteText = doc.splitTextToSize(ex.notes || '', 38);
+      doc.text(noteText[0] || '', cols.notes, y + 7.5);
+      y += rowH + 1;
     });
 
-    const rs = document.getElementById('result-screen');
-    rs.classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+    // Progressive overload tip at bottom of session
+    if (y < H - 35) {
+      y += 6;
+      doc.setFillColor(20, 30, 0);
+      doc.rect(10, y, W - 20, 14, 'F');
+      doc.setDrawColor(...LIME);
+      doc.setLineWidth(0.3);
+      doc.rect(10, y, W - 20, 14);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(...LIME);
+      doc.text('PROGRESSIVE OVERLOAD TIP', 16, y + 5.5);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(200, 200, 200);
+      doc.text('Once you hit the top of the rep range for all sets, increase the weight by 2.5–5kg next session.', 16, y + 11);
+    }
+  });
 
-  function resetQuiz() {
-    Object.keys(answers).forEach(k => delete answers[k]);
-    document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
-    document.getElementById('result-screen').classList.remove('active');
-    document.getElementById('progress-wrap').style.display = '';
-    document.querySelector('[data-q="1"]').classList.add('active');
-    updateProgress(1);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  // Save
+  const filename = 'LiftMotion_' + currentSplitKey.toUpperCase() + '_TrainingPlan.pdf';
+  doc.save(filename);
+}
 
-  // Init progress
-  updateProgress(1);
+updateProgress(1);
 </script>
 </body>
 </html>
